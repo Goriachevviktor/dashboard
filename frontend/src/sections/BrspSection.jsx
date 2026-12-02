@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConfirmDialog } from '../components/common/useConfirmDialog.jsx';
-import { activeMeetingTopics, canDownloadDraft, catalogEntryForTopic, completedTopics, topicIds, topicReports } from './brspState.js';
+import { activeMeetingTopics, canDownloadDraft, catalogEntryForTopic, completedTopics, reorderActiveTopics, topicIds, topicReports } from './brspState.js';
 import './BrspSection.css';
 
 const formatDate = value => new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
@@ -24,7 +24,14 @@ export default function BrspSection({ api, onError }) {
   const [dialog, setDialog] = useState(null);
   const [dateInput, setDateInput] = useState('');
   const [topicInput, setTopicInput] = useState('');
+  const [moveMenu, setMoveMenu] = useState(null);
+  const [dragVisual, setDragVisual] = useState(null);
+  const [moveAnnouncement, setMoveAnnouncement] = useState('');
+  const topicListRef = useRef(null);
+  const dragRef = useRef(null);
   const [confirm, confirmDialog] = useConfirmDialog();
+
+  useEffect(() => () => window.clearInterval(dragRef.current?.timer), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +52,85 @@ export default function BrspSection({ api, onError }) {
   const reports = topic ? topicReports(meetings, topicIds(catalog, topic.id), topicTab === 'completed' ? null : meeting?.date) : [];
   const isDirty = dirtyIds.includes(selectedId);
   const busy = savingId !== null;
+
+  useEffect(() => {
+    if (!moveMenu) return;
+    document.querySelector('.brsp-move-menu button:not(:disabled)')?.focus();
+    const close = event => {
+      if (event.key === 'Escape' || (event.type === 'pointerdown' && !event.target.closest('.brsp-move-menu, .brsp-drag-handle'))) setMoveMenu(null);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, [moveMenu]);
+
+  function moveTopic(topicId, targetIndex, focusHandle = false) {
+    if (!meeting || busy) return;
+    const reordered = reorderActiveTopics(meeting.topics, catalog, topicId, targetIndex);
+    setMoveMenu(null);
+    if (reordered === meeting.topics) return;
+    changeMeeting({ topics: reordered });
+    const moved = reordered.find(item => item.id === topicId);
+    setMoveAnnouncement(`${moved.name}: позиция ${targetIndex + 1} из ${visibleTopics.length}`);
+    if (focusHandle) requestAnimationFrame(() => {
+      const handle = [...(topicListRef.current?.querySelectorAll('.brsp-topic-row') || [])]
+        .find(row => row.dataset.topicId === topicId)?.querySelector('.brsp-drag-handle');
+      handle?.focus();
+      handle?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function openMoveMenu(topicId, handle) {
+    if (busy) return;
+    const rect = handle.getBoundingClientRect();
+    setMoveMenu({ id: topicId, left: Math.max(8, Math.min(window.innerWidth - 158, rect.right - 150)), top: Math.min(window.innerHeight - 98, rect.bottom + 3) });
+  }
+
+  function startTopicDrag(event, topicId) {
+    if (event.button !== 0 || busy) return;
+    event.preventDefault();
+    setMoveMenu(null);
+    const drag = { id: topicId, pointerId: event.pointerId, startY: event.clientY, sourceIndex: visibleTopics.findIndex(item => item.id === topicId), moved: false, scrollStep: 0 };
+    drag.timer = window.setInterval(() => {
+      if (!drag.moved || !drag.scrollStep || dragRef.current !== drag) return;
+      const list = topicListRef.current;
+      list.scrollTop += drag.scrollStep;
+      const rows = [...list.querySelectorAll('.brsp-topic-row')];
+      const dropIndex = rows.findIndex(row => drag.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2);
+      drag.dropIndex = dropIndex < 0 ? rows.length : dropIndex;
+      setDragVisual({ id: drag.id, dropIndex: drag.dropIndex, top: drag.clientY - 30, left: list.getBoundingClientRect().left + 8 });
+    }, 16);
+    dragRef.current = drag;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function updateTopicDrag(event) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag.moved && Math.abs(event.clientY - drag.startY) < 6) return;
+    drag.moved = true;
+    drag.clientY = event.clientY;
+    const list = topicListRef.current;
+    const rect = list.getBoundingClientRect();
+    drag.scrollStep = event.clientY < rect.top + 32 ? -7 : event.clientY > rect.bottom - 32 ? 7 : 0;
+    const rows = [...list.querySelectorAll('.brsp-topic-row')];
+    const dropIndex = rows.findIndex(row => event.clientY < row.getBoundingClientRect().top + row.offsetHeight / 2);
+    drag.dropIndex = dropIndex < 0 ? rows.length : dropIndex;
+    setDragVisual({ id: drag.id, dropIndex: drag.dropIndex, top: event.clientY - 30, left: rect.left + 8 });
+  }
+
+  function endTopicDrag(event) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    window.clearInterval(drag.timer);
+    dragRef.current = null;
+    setDragVisual(null);
+    if (!drag.moved) { openMoveMenu(drag.id, event.currentTarget); return; }
+    const destination = Math.max(0, Math.min(visibleTopics.length - 1, drag.dropIndex > drag.sourceIndex ? drag.dropIndex - 1 : drag.dropIndex));
+    moveTopic(drag.id, destination);
+  }
+
+  function cancelTopicDrag() { window.clearInterval(dragRef.current?.timer); dragRef.current = null; setDragVisual(null); }
 
   function selectMeeting(item) {
     setSelectedId(item.id);
@@ -220,13 +306,24 @@ export default function BrspSection({ api, onError }) {
           <button type="button" role="tab" aria-selected={topicTab === 'active'} className={topicTab === 'active' ? 'active' : ''} onClick={() => { setTopicTab('active'); setSelectedTopicId(null); }}>Активные</button>
           <button type="button" role="tab" aria-selected={topicTab === 'completed'} className={topicTab === 'completed' ? 'active' : ''} onClick={() => { setTopicTab('completed'); setSelectedTopicId(null); }}>Завершённые</button>
         </div>
-        <div className="brsp-topic-list">
+        <div className="brsp-topic-list" ref={topicListRef}>
           {!visibleTopics.length && <p className="brsp-placeholder">{topicTab === 'completed' ? 'Завершённых тем пока нет.' : meeting ? 'Добавьте первую тему.' : 'Выберите встречу.'}</p>}
           {visibleTopics.map(item => {
             const latest = topicReports(meetings, topicIds(catalog, item.id), topicTab === 'completed' ? null : meeting?.date)[0];
             const preview = topicTab === 'active' && item.text ? item.text : latest ? `Последний доклад · ${formatDate(latest.date)}` : 'Доклад не подготовлен';
-            return <button key={item.id} type="button" className={`brsp-list-item ${item.id === topic?.id ? 'selected' : ''}`} onClick={() => setSelectedTopicId(item.id)}><strong>{item.name || 'Без названия'}</strong><small className="brsp-preview">{preview}</small></button>;
+            return <div key={item.id} data-topic-id={item.id} className={`brsp-topic-row ${dragVisual?.id === item.id ? 'drag-source' : ''} ${dragVisual?.dropIndex === visibleTopics.indexOf(item) ? 'drop-before' : ''}`}>
+              <button type="button" className={`brsp-list-item ${item.id === topic?.id ? 'selected' : ''}`} onClick={() => setSelectedTopicId(item.id)}><strong>{item.name || 'Без названия'}</strong><small className="brsp-preview">{preview}</small></button>
+              {topicTab === 'active' && <button type="button" className="brsp-drag-handle" aria-label={`Изменить порядок: ${item.name}, позиция ${visibleTopics.indexOf(item) + 1} из ${visibleTopics.length}`} title="Перетащить или нажать для перемещения" disabled={busy}
+                onPointerDown={event => startTopicDrag(event, item.id)} onPointerMove={updateTopicDrag} onPointerUp={endTopicDrag} onPointerCancel={cancelTopicDrag}
+                onKeyDown={event => {
+                  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); moveTopic(item.id, visibleTopics.indexOf(item) + (event.key === 'ArrowUp' ? -1 : 1), true); }
+                  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openMoveMenu(item.id, event.currentTarget); }
+                }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg>
+              </button>}
+            </div>;
           })}
+          {dragVisual?.dropIndex === visibleTopics.length && <div className="brsp-drop-end" aria-hidden="true" />}
         </div>
       </section>
       <section className="brsp-editor" aria-label="Доклад">
@@ -243,6 +340,12 @@ export default function BrspSection({ api, onError }) {
         {meeting && topicTab === 'active' && <div className="brsp-editor-footer"><span className="brsp-save-state">{isDirty ? 'Есть несохранённые изменения' : 'Все изменения сохранены'}</span><div className="brsp-footer-actions"><button type="button" className="brsp-link danger" disabled={busy} onClick={deleteMeeting}>Удалить встречу</button>{meeting.status === 'draft' && <button type="button" className="brsp-button" title={canDownloadDraft(meeting) ? 'Скачать черновик встречи в PDF' : 'Сначала подготовьте хотя бы один доклад'} disabled={busy || !canDownloadDraft(meeting)} onClick={downloadDraftPdf}>Скачать PDF</button>}<button type="button" className="brsp-button" disabled={busy} onClick={() => saveMeeting(meeting.status === 'draft' ? 'done' : 'draft')}>{meeting.status === 'draft' ? 'Завершить встречу' : 'Вернуть в черновик'}</button><button type="button" className="brsp-button brsp-primary" disabled={busy || !isDirty} onClick={() => saveMeeting()}>{busy ? 'Сохранение...' : 'Сохранить'}</button></div></div>}
       </section>
     </div>
+    {moveMenu && <div className="brsp-move-menu" role="menu" style={{ left: moveMenu.left, top: moveMenu.top }}>
+      <button type="button" role="menuitem" disabled={visibleTopics.findIndex(item => item.id === moveMenu.id) <= 0} onClick={() => moveTopic(moveMenu.id, visibleTopics.findIndex(item => item.id === moveMenu.id) - 1, true)}>↑ Вверх</button>
+      <button type="button" role="menuitem" disabled={visibleTopics.findIndex(item => item.id === moveMenu.id) >= visibleTopics.length - 1} onClick={() => moveTopic(moveMenu.id, visibleTopics.findIndex(item => item.id === moveMenu.id) + 1, true)}>↓ Вниз</button>
+    </div>}
+    {dragVisual && <div className="brsp-drag-ghost" style={{ left: dragVisual.left, top: dragVisual.top }} aria-hidden="true">{visibleTopics.find(item => item.id === dragVisual.id)?.name}</div>}
+    <span className="brsp-sr-only" role="status" aria-live="polite">{moveAnnouncement}</span>
     {dialog && <div className="brsp-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDialog(null); }}><form className="brsp-modal" onSubmit={dialog === 'meeting' ? createMeeting : addTopic}><h2>{dialog === 'meeting' ? 'Новая встреча' : 'Добавить тему'}</h2><p>{dialog === 'meeting' ? 'Выберите активные темы для встречи. Доклады прошлых встреч останутся в истории.' : 'Тема появится в выбранной встрече.'}</p><label htmlFor="brsp-modal-input">{dialog === 'meeting' ? 'Дата встречи' : 'Название темы'}</label><input id="brsp-modal-input" autoFocus required type={dialog === 'meeting' ? 'date' : 'text'} maxLength={dialog === 'meeting' ? undefined : 100} value={dialog === 'meeting' ? dateInput : topicInput} onChange={event => dialog === 'meeting' ? setDateInput(event.target.value) : setTopicInput(event.target.value)} />{dialog === 'meeting' && <div className="brsp-topic-picker"><strong>Темы встречи</strong>{catalog.filter(item => item.status === 'active').map(item => <label key={item.id}><input type="checkbox" checked={createTopicIds.includes(item.id)} onChange={event => setCreateTopicIds(ids => event.target.checked ? [...ids, item.id] : ids.filter(id => id !== item.id))} />{item.name}</label>)}{!catalog.some(item => item.status === 'active') && <small>Активных тем пока нет.</small>}</div>}<div className="brsp-modal-actions"><button type="button" className="brsp-button" onClick={() => setDialog(null)}>Отмена</button><button type="submit" className="brsp-button brsp-primary" disabled={busy}>{dialog === 'meeting' ? 'Создать' : 'Добавить'}</button></div></form></div>}
   </div>;
 }
