@@ -9,6 +9,16 @@ export const topicIds = (catalog, topicId) => {
 export const activeMeetingTopics = (meeting, catalog) => meeting?.topics.filter(topic =>
   catalogEntryForTopic(catalog, topic.id)?.status !== 'completed') || [];
 
+export const reorderActiveTopics = (topics, catalog, topicId, targetIndex) => {
+  const active = topics.filter(topic => catalogEntryForTopic(catalog, topic.id)?.status !== 'completed');
+  const sourceIndex = active.findIndex(topic => topic.id === topicId);
+  if (sourceIndex < 0 || targetIndex < 0 || targetIndex >= active.length || sourceIndex === targetIndex) return topics;
+  const reordered = [...active];
+  reordered.splice(targetIndex, 0, reordered.splice(sourceIndex, 1)[0]);
+  let index = 0;
+  return topics.map(topic => catalogEntryForTopic(catalog, topic.id)?.status === 'completed' ? topic : reordered[index++]);
+};
+
 export const completedTopics = catalog => catalog.filter(topic => topic.status === 'completed');
 
 export const hasPreparedReport = text => Boolean(text.trim()) && !/^[\s\-–—]+$/u.test(text);
