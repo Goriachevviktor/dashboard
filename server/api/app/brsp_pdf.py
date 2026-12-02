@@ -16,7 +16,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 FONT_PATH = Path(__file__).with_name("fonts") / "NotoSans-Regular.ttf"
 BOLD_FONT_PATH = Path(__file__).with_name("fonts") / "NotoSans-Bold.ttf"
-EMPHASIZED_TOPICS = {"другое", "oem", "оем"}
 MONTHS = (
     "января", "февраля", "марта", "апреля", "мая", "июня",
     "июля", "августа", "сентября", "октября", "ноября", "декабря",
@@ -51,8 +50,8 @@ def render_draft_pdf(meeting: dict) -> bytes:
         textColor=colors.HexColor("#20375f"), spaceBefore=5 * mm,
         spaceAfter=2 * mm,
     )
-    emphasized_topic_style = ParagraphStyle(
-        "BrspTopicEmphasis", parent=topic_style, fontName="BrspPdfBold",
+    bold_topic_style = ParagraphStyle(
+        "BrspTopicBold", parent=topic_style, fontName="BrspPdfBold",
     )
     report_style = ParagraphStyle(
         "BrspReport", fontName="BrspPdf", fontSize=10, leading=15,
@@ -65,8 +64,7 @@ def render_draft_pdf(meeting: dict) -> bytes:
     for topic in meeting["topics"]:
         if not has_prepared_report(topic["text"]):
             continue
-        style = emphasized_topic_style if topic["name"].strip().casefold() in EMPHASIZED_TOPICS else topic_style
-        flow.append(Paragraph(escape(topic["name"]), style))
+        flow.append(Paragraph(escape(topic["name"]), bold_topic_style))
         flow.append(Paragraph(escape(topic["text"]).replace("\n", "<br/>"), report_style))
     if meeting["note"].strip():
         flow.append(Spacer(1, 3 * mm))
