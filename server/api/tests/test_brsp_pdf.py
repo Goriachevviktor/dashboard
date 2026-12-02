@@ -38,6 +38,31 @@ def test_draft_pdf_contains_only_current_nonempty_reports_and_note():
     assert "Плейсхолдер" not in text
 
 
+def test_draft_pdf_bolds_only_other_and_oem_topic_titles():
+    from app.brsp_pdf import render_draft_pdf
+
+    pdf = render_draft_pdf({
+        "date": "2026-12-02", "status": "draft", "note": "",
+        "topics": [
+            {"name": "Другое", "text": "Доклад по другому"},
+            {"name": "OEM", "text": "Доклад по OEM"},
+            {"name": "ОЕМ", "text": "Доклад по ОЕМ"},
+            {"name": "300 терминалов", "text": "Обычный доклад"},
+        ],
+    })
+    fragments = []
+
+    def collect(text, _cm, _tm, font, _size):
+        if text.strip():
+            fragments.append((text.strip(), str(font.get("/BaseFont", ""))))
+
+    PdfReader(BytesIO(pdf)).pages[0].extract_text(visitor_text=collect)
+    for title in ("Другое", "OEM", "ОЕМ"):
+        assert any(title == text and "Bold" in font for text, font in fragments)
+    assert any(text == "300 терминалов" and "Bold" not in font for text, font in fragments)
+    assert all("Bold" not in font for text, font in fragments if text.startswith("Доклад") or text == "Обычный доклад")
+
+
 def test_draft_pdf_paginates_long_cyrillic_report():
     from app.brsp_pdf import render_draft_pdf
 
