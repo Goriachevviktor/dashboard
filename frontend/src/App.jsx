@@ -10,6 +10,7 @@ import TaskArchiveSection from './sections/TaskArchiveSection.jsx';
 import EventsSection from './sections/EventsSection.jsx';
 import SyncsSection from './sections/SyncsSection.jsx';
 import BrspSection from './sections/BrspSection.jsx';
+import TablesSection from './sections/TablesSection.jsx';
 import UcpSection from './sections/UcpSection.jsx';
 import AmbpSection from './sections/AmbpSection.jsx';
 import PlanSection from './sections/PlanSection.jsx';
@@ -32,6 +33,7 @@ const SECTION_COMPONENTS = {
   mindmap: ({ api, onError }) => <MindMapSection api={api} onError={onError} />,
   diagrams:() => <BlockDiagramSection />,
   syncs:   ({ data, api, onError }) => <SyncsSection initialStickers={data.syncStickers} api={api} onError={onError} />,
+  tables: ({ api, currentUser }) => <TablesSection key={currentUser.id} api={api} />,
   brsp:    ({ api, onError }) => <BrspSection api={api} onError={onError} />,
   ucp:     ({ data, api, onError, currentUser }) => <UcpSection initialTasks={data.ucpTasks} team={data.team} api={api} onError={onError} currentUser={currentUser} />,
   ambp:    ({ data, api, onError }) => <AmbpSection initialTopics={data.ambpTopics} api={api} onError={onError} />,
@@ -69,6 +71,12 @@ export default function App() {
   const visibleSections = SECTIONS.filter(s => (!s.adminOnly || currentUser?.role === "admin") && !(standalone && s.id === "archive"));
   const section = visibleSections.find(s => s.id === requestedActive) || visibleSections[0];
   const active = section?.id || "tasks";
+  function navigate(id) {
+    if (active === 'tables' && active !== id &&
+        document.querySelector('#tables-editor')?.contentWindow?.hasChanges?.() &&
+        !window.confirm('В таблицах есть несохранённые изменения. Уйти без сохранения?')) return;
+    setActive(id);
+  }
   const sidebarCollapsed = isCompact ? true : collapsed;
   const topbarDate = formatDashboardDate(new Date());
   const userInitials = initialsFromName(currentUser?.displayName, currentUser?.email);
@@ -294,7 +302,7 @@ export default function App() {
             {visibleSections.map(s => {
               const isActive = s.id === active;
               return (
-                <button key={s.id} onClick={() => setActive(s.id)} title={sidebarCollapsed ? s.label : undefined}
+                <button key={s.id} onClick={() => navigate(s.id)} title={sidebarCollapsed ? s.label : undefined}
                   style={{ display: "flex", alignItems: "center", gap: 12, padding: sidebarCollapsed ? "12px 0" : "11px 14px", justifyContent: sidebarCollapsed ? "center" : "flex-start", borderRadius: sidebarCollapsed ? 0 : 10, border: "none", background: isActive ? COLORS.accentSoft : "transparent", color: isActive ? COLORS.accent : COLORS.textMid, cursor: "pointer", fontFamily: FONT_STACK, transition: "background .15s, color .15s", position: "relative", outline: "none", width: "100%" }}
                   onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = "rgba(118,118,128,.08)"; }}
                   onMouseLeave={e => { if (!isActive) e.currentTarget.style.background = "transparent"; }}>
@@ -370,15 +378,15 @@ export default function App() {
           {apiError && (
             <div style={{ position: "sticky", top: 0, zIndex: 50, marginBottom: 12, padding: "10px 14px", borderRadius: 10, background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: 13, fontWeight: 600 }}>{apiError}</div>
           )}
-          {!isOnline && (
+          {!isOnline && active !== 'tables' && (
             <div style={{ position: "sticky", top: apiError ? 48 : 0, zIndex: 49, marginBottom: 12, padding: "10px 14px", borderRadius: 10, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412", fontSize: 13, fontWeight: 600 }}>
               Нет подключения к сети. Изменения сохранятся после восстановления соединения.
             </div>
           )}
-          {loading || !dashboardData ? (
+          {(loading && active !== 'tables') || !dashboardData ? (
             <DashboardSkeleton />
           ) : (
-            <ErrorBoundary key={`${section.id}:${dashboardDataRevision}`}>
+            <ErrorBoundary key={active === 'tables' ? active : `${section.id}:${dashboardDataRevision}`}>
               {SECTION_COMPONENTS[section.id]?.({ data: dashboardData, api, onError, currentUser, onInviteCreated, roadmapLinks: roadmapLinksByTaskId, onRoadmapLinksChange: setRoadmapLinksByTaskId, onTaskUpdated, onTaskMutation })}
             </ErrorBoundary>
           )}
@@ -391,7 +399,7 @@ export default function App() {
               {mobileNavSections.map(s => {
                 const isActive = s.id === active;
                 return (
-                  <button key={s.id} onClick={() => setActive(s.id)}
+                  <button key={s.id} onClick={() => navigate(s.id)}
                     style={{ display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 24, width: "100%", minWidth: 0, minHeight: 36, padding: "3px 1px", borderRadius: 14, border: "none", background: isActive ? "#eff6ff" : "transparent", color: isActive ? "#2563eb" : "#64748b", cursor: "pointer", fontFamily: "Inter", fontSize: 8, lineHeight: 1.1, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, touchAction: "manipulation" }}>
                     <span style={{ display: "flex", color: isActive ? "#2563eb" : "#94a3b8", transform: "scale(1.18)", transformOrigin: "center" }}>{s.icon}</span>
                     <span style={{ maxWidth: "100%", fontSize: 8, lineHeight: 1 }}>{MOBILE_SECTION_LABELS[s.id] || s.label}</span>

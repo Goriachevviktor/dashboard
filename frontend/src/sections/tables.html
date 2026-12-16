@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Таблицы</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #202e44;
+      background: #f6f8fc;
+      font:
+        14px -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+      display: flex;
+      height: 100dvh;
+    }
+    aside {
+      width: 218px;
+      background: white;
+      border-right: 1px solid #dee5ee;
+      padding: 26px 12px;
+    }
+    aside div,
+    header,
+    nav,
+    button,
+    .bar,
+    footer,
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    aside div {
+      padding: 14px 12px;
+      color: #495569;
+      gap: 12px;
+    }
+    aside b {
+      font-size: 18px;
+    }
+    aside div:first-child {
+      margin-bottom: 28px;
+      color: #202e44;
+    }
+    aside div:first-child svg {
+      background: #2973f5;
+      width: 34px;
+      height: 34px;
+      color: white;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 0 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 25px;
+      margin: 20px 0;
+    }
+    small,
+    footer {
+      font-size: 12px;
+      color: #637289;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      height: 34px;
+      justify-content: center;
+      flex: none;
+      border-radius: 6px;
+      padding: 0 9px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+    }
+    button:hover,
+    select:hover {
+      background: #eff3f9;
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .on,
+    [aria-pressed="true"] {
+      color: #145ddb;
+      background: #e8f1ff;
+      border-radius: 7px;
+    }
+    [aria-pressed="mixed"] {
+      box-shadow: inset 0 -3px #8aa8db;
+      background: #f3f6fa;
+    }
+    nav {
+      gap: 4px;
+      padding-top: 5px;
+      border-bottom: 1px solid #d6dfec;
+    }
+    nav span,
+    .bar {
+      display: flex;
+      overflow: auto;
+      scrollbar-width: thin;
+      gap: 4px;
+    }
+    nav button {
+      background: #eef2f8;
+      border: 1px solid #d6dfec;
+      border-bottom: 0;
+      border-radius: 7px 7px 0 0;
+      padding: 0 14px;
+      max-width: 230px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    nav > button {
+      width: 38px;
+      padding: 0;
+    }
+    nav button.active {
+      background: white;
+      color: #175bcc;
+      box-shadow: inset 0 2px #377bf4;
+      font-weight: 650;
+    }
+    #sheets button.active {
+      box-shadow: inset 0 -2px #377bf4;
+    }
+    #sheets {
+      margin-bottom: 12px;
+    }
+    nav input {
+      width: 144px;
+    }
+    .bar,
+    footer {
+      background: white;
+      padding: 6px 8px;
+      border: 1px solid #dce3ee;
+      flex: none;
+    }
+    .bar + .bar {
+      border-top: none;
+    }
+    .group {
+      gap: 1px;
+      border-right: 1px solid #e0e6ef;
+      padding-right: 5px;
+      flex: none;
+    }
+    .bar input {
+      border: none;
+      background: #f1f5fa;
+      border-radius: 6px;
+      padding: 8px;
+      width: 160px;
+    }
+    #tools {
+      border-radius: 8px 8px 0 0;
+    }
+    #tools select {
+      max-width: 110px;
+    }
+    .gap {
+      flex: 1;
+    }
+    #addr {
+      width: 75px;
+      text-align: center;
+      font: 13px monospace;
+      color: #315886;
+    }
+    textarea {
+      flex: 1;
+      border: 0;
+      border-left: 1px solid #dde4ee;
+      padding: 5px 12px;
+      min-height: 28px;
+      resize: vertical;
+      max-height: 140px;
+    }
+    #grid {
+      overflow: auto;
+      flex: 1;
+      background: white;
+      border-inline: 1px solid #dce3ee;
+      position: relative;
+      min-height: 170px;
+    }
+    table {
+      border-spacing: 0;
+      table-layout: fixed;
+      width: 100%;
+      font-size: 13px;
+    }
+    td,
+    th {
+      border-right: 1px solid #e1e7ef;
+      border-bottom: 1px solid #e1e7ef;
+      height: 39px;
+      background: white;
+      text-align: left;
+      padding: 0;
+      position: relative;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f1f5fb;
+      z-index: 4;
+      color: #41536e;
+    }
+    tr > *:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      text-align: center;
+      background: #f7f9fc;
+      color: #71819b;
+      cursor: pointer;
+    }
+    tr > *:nth-child(2) {
+      position: sticky;
+      left: 42px;
+      z-index: 2;
+      box-shadow: 1px 0 #ced9e8;
+    }
+    thead tr th:nth-child(-n + 2) {
+      z-index: 6;
+    }
+    th button:first-child {
+      width: calc(100% - 32px);
+      display: inline-block;
+      text-align: left;
+      font-weight: 650;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    th button:nth-child(2) {
+      width: 28px;
+      vertical-align: top;
+    }
+    th i {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      touch-action: none;
+    }
+    td {
+      cursor: cell;
+      user-select: none;
+    }
+    td div {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 10px;
+      overflow: hidden;
+    }
+    td.chosen {
+      box-shadow: inset 0 0 0 1px #8db4ff;
+      background: #eaf2ff;
+    }
+    td.current {
+      outline: 2px solid #226bf3;
+      outline-offset: -2px;
+    }
+    td em {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      background: #226bf3;
+      border: 1px solid white;
+      width: 10px;
+      height: 10px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    td[contenteditable="true"] {
+      user-select: text;
+      cursor: text;
+      padding: 9px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    footer {
+      padding: 10px 12px;
+      border-radius: 0 0 8px 8px;
+      flex-wrap: wrap;
+    }
+    #menu {
+      position: fixed;
+      z-index: 12;
+      background: white;
+      padding: 6px;
+      border: 1px solid #dce3ee;
+      box-shadow: 0 8px 30px #23395921;
+      border-radius: 8px;
+      max-height: 75vh;
+      overflow: auto;
+      width: 230px;
+    }
+    #menu > * {
+      display: flex;
+      justify-content: flex-start;
+      width: 100%;
+      padding: 7px;
+      gap: 8px;
+      height: auto;
+      min-height: 32px;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    #menu button:hover {
+      background: #eef5ff;
+    }
+    #menu input[type="checkbox"] {
+      flex: none;
+    }
+    #menu hr {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-top: 1px solid #e0e6ef;
+    }
+    @media (max-width: 950px) {
+      aside {
+        display: none;
+      }
+      main {
+        padding: 0 8px 8px;
+      }
+      h1 {
+        font-size: 21px;
+        margin: 14px 0;
+      }
+      button {
+        min-height: 36px;
+      }
+      header button {
+        font-size: 0;
+        gap: 0;
+      }
+      footer {
+        font-size: 11px;
+      }
+      textarea {
+        font-size: 16px;
+      }
+    }
+    th button:nth-child(2) {
+      position: absolute;
+      right: 5px;
+      top: 2px;
+      color: #60718a;
+    }
+    table {
+      min-width: 100%;
+    }
+    td em {
+      display: block;
+    }
+    nav span button {
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    main {
+      padding: 0;
+    }
+    header {
+      padding-bottom: 8px;
+    }
+    #save {
+      font-size: 13px;
+      color: white;
+      background: #2366db;
+      gap: 6px;
+    }
+    #save:disabled {
+      background: #657794;
+      opacity: 1;
+    }
+    #status {
+      max-width: 45%;
+    }
+    #file {
+      border: 0;
+      gap: 0;
+    }
+  </style>
+  <main>
+    <header>
+      <small id="status" role="status"></small>
+      <div class="group" id="file"></div>
+    </header>
+    <nav id="books" aria-label="Таблицы"></nav>
+    <nav id="sheets" aria-label="Листы"></nav>
+    <div class="bar" id="tools"></div>
+    <div class="bar">
+      <output id="addr"></output
+      ><textarea id="entry" rows="1" aria-label="Значение ячейки"></textarea>
+    </div>
+    <div id="grid"><table></table></div>
+    <footer>
+      <span id="counts"></span><span id="stats"></span><span></span>
+    </footer>
+  </main>
+  <div id="menu" hidden></div>
+  <script>
+    const icons = {
+        ChartColumn:
+          '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+        ListChecks:
+          '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+        CalendarDays:
+          '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+        Map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+        Notebook:
+          '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/>',
+        ClipboardList:
+          '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+        Table2:
+          '<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>',
+        TrendingUp: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
+        Plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+        Pencil:
+          '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+        Copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+        FilePlus:
+          '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/>',
+        Trash2:
+          '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        Filter:
+          '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>',
+        ChevronDown: '<path d="m6 9 6 6 6-6"/>',
+        ChevronUp: '<path d="m18 15-6-6-6 6"/>',
+        ArrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+        ArrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+        Undo2:
+          '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+        Redo2:
+          '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+        Bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+        Italic:
+          '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+        Underline:
+          '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+        Highlighter:
+          '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+        AlignCenter:
+          '<path d="M21 5H3"/><path d="M17 12H7"/><path d="M19 19H5"/>',
+        AlignRight:
+          '<path d="M21 5H3"/><path d="M21 12H9"/><path d="M21 19H7"/>',
+        WrapText:
+          '<path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/>',
+        Percent:
+          '<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+        Eraser:
+          '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
+        Ellipsis:
+          '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+        FilterX:
+          '<path d="M12.531 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l.427-.473"/><path d="m16.5 3.5 5 5"/><path d="m21.5 3.5-5 5"/>',
+        Search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+        ListFilter:
+          '<path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/>',
+        Download:
+          '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+      },
+      $ = (s) => document.querySelector(s),
+      grid = $("#grid"),
+      menu = $("#menu"),
+      entry = $("#entry"),
+      tools = $("#tools");
+    function icon(n) {
+      return (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        icons[n] +
+        "</svg>"
+      );
+    }
+    function el(p, t, txt = "") {
+      let e = document.createElement(t);
+      e.textContent = txt;
+      p.append(e);
+      return e;
+    }
+    function btn(p, title, ic, fn, label = "") {
+      let b = el(p, "button");
+      b.title = title;
+      b.setAttribute("aria-label", title);
+      if (ic) b.innerHTML = icon(ic);
+      b.append(label);
+      b.onclick = fn;
+      return b;
+    }
+    const col = (name, w = 160, type = "Текст") => ({ name, w, type }),
+      cell = (v = "") => ({ v, f: {} }),
+      blank = (cols) => cols.map(() => cell());
+    function sheet(
+      name,
+      cols = [col("Название"), col("Комментарий", 300)],
+      data = [],
+    ) {
+      return {
+        name,
+        cols,
+        rows: data.length
+          ? data.map((row) => row.map(cell))
+          : Array.from({ length: 10 }, () => blank(cols)),
+        q: "",
+        sort: null,
+        views: [],
+      };
+    }
+    let books = [{ name: "Таблица 1", i: 0, list: [sheet("Лист 1")] }],
+      bi = 0,
+      B,
+      S,
+      R,
+      C,
+      a = [0, 0],
+      z = [0, 0],
+      drag,
+      edit,
+      paintbrush,
+      find = "",
+      match = -1;
+    const histories = new WeakMap(),
+      hist = () => histories.get(S),
+      snap = () => JSON.stringify(S),
+      clone = structuredClone;
+    function change(fn) {
+      let before = snap();
+      fn();
+      if (before !== snap()) {
+        hist().past.push(before);
+        if (hist().past.length > 70) hist().past.shift();
+        hist().future = [];
+      }
+      draw();
+    }
+    function travel(x, y) {
+      let h = hist();
+      if (!h[x].length) return;
+      h[y].push(snap());
+      for (let k in S) delete S[k];
+      Object.assign(S, JSON.parse(h[x].pop()));
+      draw();
+    }
+    function popup(target, items) {
+      menu.replaceChildren();
+      menu.hidden = false;
+      for (let [name, fn, ic] of items)
+        if (name)
+          btn(
+            menu,
+            name,
+            ic,
+            () => {
+              menu.hidden = true;
+              fn();
+            },
+            name,
+          );
+        else el(menu, "hr");
+      let r = target.getBoundingClientRect();
+      menu.style.left = Math.max(3, Math.min(innerWidth - 235, r.left)) + "px";
+      menu.style.top =
+        Math.max(3, Math.min(innerHeight - menu.offsetHeight - 4, r.bottom)) +
+        "px";
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.contains(e.target)) menu.hidden = true;
+    });
+    function unique(list, n) {
+      let s = n,
+        i = 2;
+      while (list.some((x) => x.name === s)) s = n + " (" + i++ + ")";
+      return s;
+    }
+    function rename(b, item, list) {
+      let input = document.createElement("input");
+      input.value = item.name;
+      b.replaceWith(input);
+      input.select();
+      input.onkeydown = (e) => {
+        if (e.key === "Escape") input.value = item.name;
+        if (["Enter", "Escape"].includes(e.key)) input.blur();
+      };
+      input.onblur = () => {
+        item.name = unique(
+          list.filter((x) => x !== item),
+          input.value.trim() || item.name,
+        );
+        draw();
+      };
+    }
+    function tabs(isBook) {
+      const nav = $(isBook ? "#books" : "#sheets"),
+        list = isBook ? books : B.list,
+        cur = isBook ? bi : B.i;
+      nav.replaceChildren();
+      function activate(i) {
+        if (isBook) bi = i;
+        else B.i = i;
+        start();
+      }
+      function append(item) {
+        item.name = unique(list, item.name);
+        list.push(item);
+        activate(list.length - 1);
+        rename(nav.querySelector(".active"), item, list);
+      }
+      btn(nav, isBook ? "Создать таблицу" : "Создать лист", "Plus", () =>
+        append(
+          isBook
+            ? { name: "Таблица", i: 0, list: [sheet("Лист 1")] }
+            : sheet("Лист"),
+        ),
+      );
+      const rail = el(nav, "span");
+      function move(i, j) {
+        if (!list[j]) return;
+        list.splice(j, 0, list.splice(i, 1)[0]);
+        activate(j);
+      }
+      list.forEach((v, i) => {
+        const b = btn(
+          rail,
+          v.name,
+          null,
+          () => {
+            if (!menu.hidden) return;
+            if (cur !== i) activate(i);
+          },
+          v.name,
+        );
+        b.setAttribute("aria-haspopup", "true");
+        function showActions() {
+          if (!b.isConnected) return;
+          if (cur !== i) activate(i);
+          const t = nav.querySelector(".active");
+          popup(t, [
+            ["Переименовать", () => rename(t, v, list), "Pencil"],
+            ["Копировать", () => append(clone(v)), "Copy"],
+            ...(isBook
+              ? []
+              : [
+                  [
+                    "Лист по образцу",
+                    () => {
+                      let x = clone(v);
+                      x.rows.flat().forEach((k) => (k.v = ""));
+                      reset(x);
+                      append(x);
+                    },
+                    "FilePlus",
+                  ],
+                ]),
+            ["Левее", () => move(i, i - 1)],
+            ["Правее", () => move(i, i + 1)],
+            [
+              "Удалить",
+              () => {
+                if (list.length > 1 && confirm("Удалить «" + v.name + "»?")) {
+                  list.splice(i, 1);
+                  activate(Math.max(0, i - 1));
+                } else if (list.length === 1)
+                  alert("Нельзя удалить последнюю вкладку");
+              },
+              "Trash2",
+            ],
+          ]);
+        }
+        let timer, press;
+        function cancelPress() {
+          clearTimeout(timer);
+          press = null;
+        }
+        b.oncontextmenu = (e) => {
+          e.preventDefault();
+          cancelPress();
+          showActions();
+        };
+        b.onkeydown = (e) => {
+          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+            e.preventDefault();
+            showActions();
+          }
+        };
+        b.onpointerdown = (e) => {
+          if (e.pointerType !== "touch") return;
+          press = [e.clientX, e.clientY];
+          timer = setTimeout(() => {
+            cancelPress();
+            showActions();
+          }, 500);
+        };
+        b.onpointermove = (e) => {
+          if (
+            press &&
+            Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 9
+          )
+            cancelPress();
+        };
+        b.onpointerup = b.onpointercancel = cancelPress;
+        if (cur === i) b.className = "active";
+        b.draggable = true;
+        b.ondragstart = (e) =>
+          e.dataTransfer.setData("application/x-tab", nav.id + ":" + i);
+        b.ondragover = (e) => e.preventDefault();
+        b.ondrop = (e) => {
+          e.preventDefault();
+          let [id, n] = e.dataTransfer.getData("application/x-tab").split(":");
+          if (id === nav.id) move(+n, i);
+        };
+      });
+      rail
+        .querySelector(".active")
+        .scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    function reset(s) {
+      s.sort = null;
+      s.q = "";
+      s.cols.forEach((c) => delete c.allowed);
+    }
+    const num = (v) =>
+      v.trim() ? Number(v.replace(/\s/g, "").replace(",", ".")) : NaN;
+    function date(v) {
+      const iso = v.replace(/^(\d\d)\.(\d\d)\.(\d{4})$/, "$3-$2-$1");
+      let d = Date.parse(iso);
+      return Number.isFinite(d) &&
+        new Date(d).toISOString().slice(0, 10) === iso
+        ? d
+        : NaN;
+    }
+    function view() {
+      C = S.cols.map((_, i) => i).filter((i) => !S.cols[i].hidden);
+      R = S.rows
+        .map((_, i) => i)
+        .filter(
+          (i) =>
+            S.rows[i].every(
+              ({ v }, j) => !S.cols[j].allowed || S.cols[j].allowed.includes(v),
+            ) &&
+            S.rows[i].some(({ v }) =>
+              v.toLowerCase().includes(S.q.toLowerCase()),
+            ),
+        );
+      if (S.sort) {
+        const [j, d] = S.sort;
+        R.sort((i, k) => {
+          let x = S.rows[i][j].v,
+            y = S.rows[k][j].v;
+          return (
+            d *
+            (S.cols[j].type === "Дата"
+              ? date(x) - date(y)
+              : S.cols[j].type === "Число"
+                ? num(x) - num(y)
+                : x.localeCompare(y, "ru", { numeric: true }))
+          );
+        });
+      }
+    }
+    const at = ([r, c]) => S.rows[R[r]]?.[C[c]],
+      node = ([r, c]) => grid.querySelector('[data-p="' + r + "," + c + '"]'),
+      address = ([r, c]) => {
+        let i = C[c] + 1,
+          n = "";
+        while (i) {
+          n = String.fromCharCode(65 + ((i - 1) % 26)) + n;
+          i = Math.floor((i - 1) / 26);
+        }
+        return n + (R[r] + 1);
+      };
+    function range() {
+      let res = [];
+      for (let i = Math.min(a[0], z[0]); i <= Math.max(a[0], z[0]); i++)
+        for (let j = Math.min(a[1], z[1]); j <= Math.max(a[1], z[1]); j++)
+          if (at([i, j])) res.push([i, j]);
+      return res;
+    }
+    function fmt(v, f) {
+      let n = num(v);
+      if (!Number.isFinite(n) || (!f.percent && f.digits == null)) return v;
+      return (
+        (n * (f.percent ? 100 : 1)).toLocaleString("ru", {
+          minimumFractionDigits: f.digits ?? 0,
+          maximumFractionDigits: f.digits ?? 0,
+        }) + (f.percent ? "%" : "")
+      );
+    }
+    function start() {
+      B = books[bi];
+      S = B.list[B.i];
+      if (!histories.has(S)) histories.set(S, { past: [], future: [] });
+      a = z = [0, 0];
+      draw();
+      grid.scrollTo(0, 0);
+    }
+    function draw() {
+      view();
+      tabs(true);
+      tabs(false);
+      undo.disabled = !hist().past.length;
+      redo.disabled = !hist().future.length;
+      quick.value = S.q;
+      const t = $("table");
+      t.replaceChildren();
+      let head = t.createTHead().insertRow(),
+        body = t.createTBody();
+      t.style.width = 42 + C.reduce((n, j) => n + S.cols[j].w, 0) + "px";
+      let first = el(head, "th", "#");
+      first.style.width = "42px";
+      first.onclick = () => choose([0, 0], [R.length - 1, C.length - 1]);
+      C.forEach((j, c) => {
+        let col = S.cols[j],
+          th = el(head, "th");
+        th.style.width = col.w + "px";
+        btn(
+          th,
+          col.name,
+          null,
+          () => choose([0, c], [R.length - 1, c]),
+          col.name,
+        );
+        const b = btn(
+          th,
+          "Настроить " + col.name,
+          col.allowed ? "Filter" : "ChevronDown",
+          () => column(b, j),
+        );
+        let g = el(th, "i");
+        g.onpointerdown = (e) => {
+          let w = col.w,
+            x = e.clientX;
+          g.setPointerCapture(e.pointerId);
+          g.onpointermove = (o) => {
+            th.style.width = Math.max(95, w + o.clientX - x) + "px";
+          };
+          g.onpointerup = (o) => {
+            g.onpointermove = null;
+            col.w = Math.max(95, Math.min(700, w + o.clientX - x));
+            draw();
+          };
+        };
+        g.ondblclick = () => {
+          col.w = Math.min(
+            600,
+            Math.max(
+              120,
+              ...S.rows.map((r) => r[j].v.length * 8 + 32),
+              col.name.length * 9 + 55,
+            ),
+          );
+          draw();
+        };
+      });
+      R.forEach((i, r) => {
+        const tr = body.insertRow();
+        el(tr, "td", i + 1).onclick = () => choose([r, 0], [r, C.length - 1]);
+        C.forEach((j, c) => {
+          let td = el(tr, "td"),
+            { v, f } = S.rows[i][j],
+            k = S.cols[j];
+          td.tabIndex = -1;
+          td.dataset.p = [r, c];
+          let d = el(td, "div", fmt(v, f));
+          Object.assign(d.style, {
+            fontWeight: f.bold ? 700 : 400,
+            fontStyle: f.italic ? "italic" : "",
+            textDecoration: f.underline ? "underline" : "",
+            textAlign: f.center ? "center" : f.right ? "right" : "left",
+            background: f.highlight ? "#ffeb9977" : "",
+            whiteSpace: f.nowrap ? "nowrap" : "pre-wrap",
+            color: f.color || "",
+          });
+          if (k.overdue && date(v) < new Date().setHours(0, 0, 0, 0) - 86400000)
+            d.style.color = "#bc3232";
+          if (
+            v &&
+            ((k.type === "Число" && isNaN(num(v))) ||
+              (k.type === "Дата" && isNaN(date(v))) ||
+              (k.type === "Список" && !k.options.includes(v)))
+          ) {
+            td.title = "Проверьте значение";
+            d.style.borderBottom = "2px dotted #e46937";
+          }
+          td.onpointerdown = (e) => {
+            if (edit || e.button !== 0 || e.target.tagName === "EM") return;
+            if (e.pointerType === "mouse") {
+              e.preventDefault();
+              drag = "select";
+            }
+            choose(e.shiftKey ? a : [r, c], [r, c]);
+          };
+          td.ondblclick = () => {
+            choose([r, c]);
+            if (k.type === "Список")
+              popup(
+                td,
+                k.options.map((x) => [x, () => change(() => (at(z).v = x))]),
+              );
+            else begin();
+          };
+        });
+      });
+      if (!R.length)
+        el(body.insertRow(), "td", "Нет строк").colSpan = C.length + 1;
+      if (!at(z) || !at(a)) a = z = [0, 0];
+      paint();
+    }
+    function choose(p, q = p) {
+      if (!at(q)) return;
+      a = p;
+      z = q;
+      paint();
+      node(z).focus({ preventScroll: true });
+    }
+    function paint() {
+      grid
+        .querySelectorAll(".chosen,.current")
+        .forEach((n) => (n.className = ""));
+      grid.querySelector("em")?.remove();
+      const points = range(),
+        items = points.map(at);
+      points.forEach((p) => (node(p).className = "chosen"));
+      if (items.length) {
+        node(z).classList.add("current");
+        const handle = el(node(z), "em");
+        handle.title = "Заполнить вниз";
+        handle.onpointerdown = (e) => {
+          e.preventDefault();
+          drag = "fill";
+          a = z;
+        };
+      }
+      entry.disabled = !items.length;
+      entry.value = at(z)?.v || "";
+      $("#addr").textContent = items.length
+        ? address(a) + (items.length > 1 ? ":" + address(z) : "")
+        : "";
+      $("#counts").textContent =
+        "Строк: " +
+        R.length +
+        " из " +
+        S.rows.length +
+        " · Столбцов: " +
+        C.length;
+      let ns = items.map((x) => num(x.v)).filter(Number.isFinite),
+        sum = ns.reduce((s, n) => s + n, 0);
+      $("#stats").textContent = ns.length
+        ? "Чисел: " +
+          ns.length +
+          " · Сумма: " +
+          sum.toLocaleString("ru") +
+          " · Среднее: " +
+          (sum / ns.length).toLocaleString("ru")
+        : "";
+      for (let [f, b] of Object.entries(styles)) {
+        const count = items.filter((x) => x.f[f]).length;
+        b.disabled = !items.length;
+        b.setAttribute(
+          "aria-pressed",
+          count && count < items.length ? "mixed" : String(count > 0),
+        );
+      }
+    }
+    window.onpointermove = (e) => {
+      if (!drag) return;
+      let td = e.target.closest("td[data-p]");
+      if (!td) return;
+      const p = td.dataset.p.split(",").map(Number);
+      z = drag === "fill" ? [Math.max(a[0], p[0]), a[1]] : p;
+      paint();
+      let b = grid.getBoundingClientRect();
+      grid.scrollBy(
+        e.clientX > b.right - 18 ? 20 : 0,
+        e.clientY > b.bottom - 24 ? 22 : e.clientY < b.top + 40 ? -20 : 0,
+      );
+    };
+    window.onpointerup = () => {
+      if (drag === "fill" && z[0] > a[0]) fill();
+      drag = null;
+    };
+    window.onpointercancel = () => (drag = null);
+    function fill() {
+      let first = clone(at(a));
+      if (first)
+        change(() =>
+          range().forEach((p) => Object.assign(at(p), clone(first))),
+        );
+    }
+    function begin(v) {
+      let td = node(z);
+      if (!td || edit) return;
+      edit = td;
+      td.contentEditable = "plaintext-only";
+      td.textContent = v ?? at(z).v;
+      td.focus();
+      getSelection().selectAllChildren(td);
+      getSelection().collapseToEnd();
+      td.onblur = () => finish(false);
+    }
+    function finish(cancel) {
+      if (!edit) return;
+      let d = edit;
+      edit = null;
+      d.onblur = null;
+      if (cancel) draw();
+      else change(() => (at(z).v = d.innerText));
+      node(z)?.focus();
+    }
+    entry.onblur = () => {
+      if (at(z) && entry.value !== at(z).v)
+        change(() => (at(z).v = entry.value));
+    };
+    entry.onkeydown = (e) => {
+      if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) {
+        e.preventDefault();
+        if (e.key === "Escape") entry.value = at(z).v;
+        entry.blur();
+        node(z)?.focus();
+      }
+    };
+    document.onkeydown = (e) => {
+      let k = e.key;
+      if (k === "Escape") menu.hidden = true;
+      if (e.target.matches("input,textarea,select")) return;
+      if (edit) {
+        if (k === "Escape" || k === "Tab" || (k === "Enter" && !e.shiftKey)) {
+          e.preventDefault();
+          finish(k === "Escape");
+          if (k === "Escape") return;
+        } else return;
+      }
+      if (e.metaKey || e.ctrlKey) {
+        if (["KeyZ", "KeyY"].includes(e.code)) {
+          e.preventDefault();
+          (e.shiftKey || e.code === "KeyY" ? redo : undo).click();
+        }
+        return;
+      }
+      if (!e.target.closest("td") || !at(z)) return;
+      let [r, c] = z;
+      if (k === "Tab") {
+        c += e.shiftKey ? -1 : 1;
+        if (c >= C.length) {
+          r++;
+          c = 0;
+        }
+        if (c < 0) {
+          r--;
+          c = C.length - 1;
+        }
+      } else if (k === "ArrowDown" || k === "Enter") r++;
+      else if (k === "ArrowUp") r--;
+      else if (k === "ArrowLeft") c--;
+      else if (k === "ArrowRight") c++;
+      else if (k === "Delete" || k === "Backspace") {
+        e.preventDefault();
+        batch((x) => (x.v = ""));
+        return;
+      } else if (k === "F2" || k.length === 1) {
+        e.preventDefault();
+        begin(k === "F2" ? undefined : k);
+        return;
+      } else return;
+      e.preventDefault();
+      let p = [r, c];
+      if (at(p)) {
+        choose(e.shiftKey && k.startsWith("Arrow") ? a : p, p);
+        node(z).scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+    function batch(fn) {
+      const picked = range().map(at);
+      if (picked.length) {
+        change(() => picked.forEach(fn));
+        node(z)?.focus({ preventScroll: true });
+      }
+    }
+    function encode(rows) {
+      return rows
+        .map((row) =>
+          row
+            .map((v) =>
+              /["\t\n\r]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v,
+            )
+            .join("\t"),
+        )
+        .join("\r\n");
+    }
+    function parse(s) {
+      let rows = [],
+        r = [],
+        v = "",
+        q = false;
+      s = s.replace(/\r\n?/g, "\n");
+      for (let i = 0; i < s.length; i++) {
+        let c = s[i];
+        if (c === '"' && (q || !v)) {
+          if (q && s[i + 1] === '"') {
+            v += c;
+            i++;
+          } else q = !q;
+        } else if (!q && "\t\n".includes(c)) {
+          r.push(v);
+          v = "";
+          if (c === "\n") {
+            rows.push(r);
+            r = [];
+          }
+        } else v += c;
+      }
+      if (!s.endsWith("\n") || r.length || v) rows.push([...r, v]);
+      return rows;
+    }
+    grid.oncopy = (e) => {
+      if (edit) return;
+      let m = new Map();
+      for (let p of range()) {
+        if (!m.has(p[0])) m.set(p[0], []);
+        m.get(p[0]).push(at(p).v);
+      }
+      e.clipboardData.setData("text/plain", encode([...m.values()]));
+      e.preventDefault();
+    };
+    grid.onpaste = (e) => {
+      if (edit) return;
+      e.preventDefault();
+      let block = parse(e.clipboardData.getData("text/plain")),
+        r = Math.min(a[0], z[0]),
+        c = Math.min(a[1], z[1]);
+      if (
+        (S.sort || R.length !== S.rows.length || block.flat().length >= 16) &&
+        !confirm(
+          "Вставить с заменой значений? Строки: " +
+            R.slice(r, r + block.length)
+              .map((x) => x + 1)
+              .join(", ") +
+            "; новых: " +
+            Math.max(0, r + block.length - R.length),
+        )
+      )
+        return;
+      change(() => {
+        while (C.length < c + Math.max(...block.map((x) => x.length))) {
+          C.push(S.cols.length);
+          S.cols.push(col("Столбец " + (S.cols.length + 1)));
+          S.rows.forEach((x) => x.push(cell()));
+        }
+        block.forEach((row, i) => {
+          if (R[r + i] == null) {
+            R.push(S.rows.length);
+            S.rows.push(blank(S.cols));
+          }
+          row.forEach((v, j) => (at([r + i, c + j]).v = v));
+        });
+      });
+    };
+    function column(b, j) {
+      const k = S.cols[j],
+        sort = (d) => change(() => (S.sort = d ? [j, d] : null));
+      function shift(n) {
+        let m = j + n;
+        if (!S.cols[m]) return;
+        change(() => {
+          for (let row of [S.cols, ...S.rows])
+            [row[j], row[m]] = [row[m], row[j]];
+          S.sort = null;
+        });
+      }
+      function insert(i) {
+        change(() => {
+          S.cols.splice(i, 0, col("Столбец"));
+          S.rows.forEach((r) => r.splice(i, 0, cell()));
+          S.sort = null;
+        });
+      }
+      popup(b, [
+        ["По возрастанию", () => sort(1), "ArrowUp"],
+        ["По убыванию", () => sort(-1), "ArrowDown"],
+        ["Исходный порядок", () => sort(0)],
+        [
+          "Фильтр по значениям",
+          () => {
+            let values = [...new Set(S.rows.map((r) => r[j].v))],
+              set = new Set(k.allowed || values);
+            popup(b, [
+              ["Применить", () => change(() => (k.allowed = [...set]))],
+              ["Все значения", () => change(() => delete k.allowed)],
+              [
+                "Непустые",
+                () => change(() => (k.allowed = values.filter(Boolean))),
+              ],
+            ]);
+            for (let v of values) {
+              let l = el(menu, "label"),
+                cb = el(l, "input");
+              cb.type = "checkbox";
+              cb.checked = set.has(v);
+              cb.onchange = () => (cb.checked ? set.add(v) : set.delete(v));
+              l.append(v || "Пустые");
+            }
+            menu.style.top = "12vh";
+          },
+          "Filter",
+        ],
+        [
+          "Тип: " + k.type,
+          () =>
+            popup(
+              b,
+              ["Дата", "Число", "Список", "Текст"].map((t) => [
+                t,
+                () => {
+                  let opts =
+                    t === "Список"
+                      ? prompt("Варианты через ;", k.options?.join(";") || "")
+                      : "";
+                  if (t === "Список" && !opts) return;
+                  change(() => {
+                    k.type = t;
+                    k.options = opts
+                      .split(";")
+                      .map((x) => x.trim())
+                      .filter(Boolean);
+                  });
+                },
+              ]),
+            ),
+        ],
+        [
+          "Переименовать",
+          () => {
+            let n = prompt("Название столбца", k.name);
+            if (n?.trim()) change(() => (k.name = n.trim()));
+          },
+        ],
+        ["Вставить слева", () => insert(j)],
+        ["Вставить справа", () => insert(j + 1)],
+        ["Переместить влево", () => shift(-1)],
+        ["Переместить вправо", () => shift(1)],
+        [
+          "Автоширина",
+          () =>
+            change(
+              () =>
+                (k.w = Math.min(
+                  560,
+                  Math.max(
+                    125,
+                    k.name.length * 9 + 55,
+                    ...S.rows.map((r) => r[j].v.length * 8 + 32),
+                  ),
+                )),
+            ),
+        ],
+        ["Подсветка просрочки", () => change(() => (k.overdue = !k.overdue))],
+        [
+          "Скрыть",
+          () => {
+            if (C.length > 1) change(() => (k.hidden = true));
+          },
+        ],
+        [
+          "Удалить столбец",
+          () => {
+            if (C.length > 1 && confirm("Удалить " + k.name + "?"))
+              change(() => {
+                S.cols.splice(j, 1);
+                S.rows.forEach((r) => r.splice(j, 1));
+                S.sort = null;
+              });
+          },
+          "Trash2",
+        ],
+      ]);
+    }
+    function rowOp(kind) {
+      let rows = [...new Set(range().map((p) => R[p[0]]))];
+      if (
+        kind === "del" &&
+        (!rows.length || !confirm("Удалить строк: " + rows.length + "?"))
+      )
+        return;
+      change(() => {
+        if (kind === "del") S.rows = S.rows.filter((_, i) => !rows.includes(i));
+        else if (kind === "up" || kind === "down") {
+          let i = R[z[0]],
+            j = i + (kind === "up" ? -1 : 1);
+          if (S.rows[j]) {
+            [S.rows[i], S.rows[j]] = [S.rows[j], S.rows[i]];
+            S.sort = null;
+          }
+        } else {
+          let i =
+            kind === "end"
+              ? S.rows.length
+              : kind === "before"
+                ? Math.min(...rows)
+                : Math.max(...rows) + 1;
+          reset(S);
+          S.rows.splice(
+            i,
+            0,
+            ...Array.from(
+              { length: kind === "end" ? 1 : rows.length || 1 },
+              () => blank(S.cols),
+            ),
+          );
+          a = z = [Math.max(0, Math.min(i, S.rows.length - 1)), 0];
+        }
+      });
+      node(z)?.scrollIntoView({ block: "nearest" });
+    }
+    function group() {
+      let d = el(tools, "div");
+      d.className = "group";
+      return d;
+    }
+    let g = group(),
+      undo = btn(g, "Отменить", "Undo2", () => travel("past", "future")),
+      redo = btn(g, "Повторить", "Redo2", () => travel("future", "past")),
+      styles = {};
+    g = group();
+    for (let [f, title, ic] of [
+      ["bold", "Жирный", "Bold"],
+      ["italic", "Курсив", "Italic"],
+      ["underline", "Подчеркнуть", "Underline"],
+      ["highlight", "Подсветка", "Highlighter"],
+      ["center", "По центру", "AlignCenter"],
+      ["right", "По правому краю", "AlignRight"],
+      ["nowrap", "Без переноса", "WrapText"],
+      ["percent", "Проценты", "Percent"],
+    ])
+      styles[f] = btn(g, title, ic, () => {
+        let v = styles[f].getAttribute("aria-pressed") !== "true";
+        batch((x) => {
+          if (f === "center" || f === "right") x.f.center = x.f.right = false;
+          x.f[f] = v;
+        });
+      });
+    for (let d of [-1, 1])
+      btn(
+        g,
+        d < 0 ? "Уменьшить точность" : "Увеличить точность",
+        null,
+        () =>
+          batch(
+            (x) =>
+              (x.f.digits = Math.min(
+                10,
+                Math.max(
+                  0,
+                  (x.f.digits ??
+                    (x.f.percent ? 0 : (x.v.split(/[.,]/)[1] || "").length)) +
+                    d,
+                ),
+              )),
+          ),
+        d < 0 ? ",0−" : ",00+",
+      );
+    btn(g, "Очистить оформление", "Eraser", () => batch((x) => (x.f = {})));
+    g = group();
+    btn(g, "Добавить строку", "Plus", () => rowOp("end"), "Строка");
+    btn(
+      g,
+      "Добавить столбец",
+      "Plus",
+      () =>
+        change(() => {
+          S.cols.push(col("Столбец " + (S.cols.length + 1)));
+          S.rows.forEach((r) => r.push(cell()));
+        }),
+      "Столбец",
+    );
+    let more = btn(g, "Действия", "Ellipsis", () =>
+      popup(more, [
+        ["Вставить строки выше", () => rowOp("before")],
+        ["Вставить строки ниже", () => rowOp("after")],
+        ["Строку вверх", () => rowOp("up")],
+        ["Строку вниз", () => rowOp("down")],
+        ["Удалить строки", () => rowOp("del"), "Trash2"],
+        ["Заполнить вниз", fill],
+        [
+          "Заполнить значением",
+          () => {
+            let v = prompt("Значение");
+            if (v != null) batch((x) => (x.v = v));
+          },
+        ],
+        [
+          "Продолжить ряд",
+          () => {
+            let v = at(a)?.v,
+              t = date(v);
+            if (isFinite(t) || isFinite(num(v)))
+              batch(
+                (x, i) =>
+                  (x.v = isFinite(t)
+                    ? new Date(t + i * 86400000)
+                        .toISOString()
+                        .slice(0, 10)
+                        .split("-")
+                        .reverse()
+                        .join(".")
+                    : String(num(v) + i)),
+              );
+          },
+        ],
+        ["Скопировать стиль", () => (paintbrush = clone(at(z)?.f || {}))],
+        [
+          "Применить стиль",
+          () => paintbrush && batch((x) => (x.f = clone(paintbrush))),
+        ],
+        [
+          "Показать столбцы",
+          () => change(() => S.cols.forEach((k) => (k.hidden = false))),
+        ],
+        [
+          "Найти повторы",
+          () => {
+            let m = new Map();
+            for (let i of R) {
+              let v = S.rows[i][C[z[1]]].v;
+              m.set(v, (m.get(v) || 0) + 1);
+            }
+            alert(
+              [...m]
+                .filter(([v, n]) => v && n > 1)
+                .map(([v, n]) => v + " × " + n)
+                .join("\n") || "Повторов нет",
+            );
+          },
+        ],
+        [
+          "Разделить столбец",
+          () => {
+            let d = prompt("Разделитель", ";"),
+              j = C[z[1]];
+            if (!d) return;
+            let parts = S.rows.map((r) => r[j].v.split(d)),
+              w = Math.max(...parts.map((x) => x.length));
+            if (
+              w > 1 &&
+              confirm("Пример: " + parts.find((x) => x.length > 1).join(" | "))
+            )
+              change(() => {
+                S.sort = null;
+                S.cols.splice(
+                  j + 1,
+                  0,
+                  ...Array.from({ length: w - 1 }, (_, i) =>
+                    col("Часть " + (i + 2)),
+                  ),
+                );
+                S.rows.forEach((r, i) =>
+                  r.splice(
+                    j,
+                    1,
+                    ...Array.from({ length: w }, (_, c) =>
+                      cell(parts[i][c] || ""),
+                    ),
+                  ),
+                );
+              });
+          },
+        ],
+      ]),
+    );
+    el(tools, "span").className = "gap";
+    const quick = el(tools, "input");
+    quick.type = "search";
+    quick.placeholder = "Фильтр строк";
+    quick.oninput = () => {
+      S.q = quick.value;
+      draw();
+    };
+    btn(tools, "Очистить фильтры", "FilterX", () => {
+      reset(S);
+      draw();
+    });
+    function search(dir) {
+      let list = rangeAll().filter((p) =>
+        at(p).v.toLowerCase().includes(find.toLowerCase()),
+      );
+      if (!list.length) {
+        $("#stats").textContent = "Совпадений нет";
+        return;
+      }
+      match = (match + dir + list.length) % list.length;
+      choose(list[match]);
+      node(z).scrollIntoView({ block: "nearest", inline: "nearest" });
+      $("#stats").textContent =
+        "Найдено: " + (match + 1) + " из " + list.length;
+    }
+    function rangeAll() {
+      return R.flatMap((_, r) => C.map((_, c) => [r, c]));
+    }
+    btn($("#file"), "Поиск", "Search", () => {
+      let v = prompt("Найти на листе", find);
+      if (v) {
+        find = v;
+        match = -1;
+        search(1);
+      }
+    });
+    for (let d of [-1, 1])
+      btn(
+        $("#file"),
+        d < 0 ? "Назад" : "Вперёд",
+        d < 0 ? "ChevronUp" : "ChevronDown",
+        () => find && search(d),
+      );
+    let views = btn(
+      $("#file"),
+      "Виды",
+      "ListFilter",
+      () =>
+        popup(views, [
+          [
+            "Сохранить фильтр",
+            () => {
+              let name = prompt("Имя");
+              if (name)
+                S.views.push({
+                  name,
+                  q: S.q,
+                  fields: S.cols.map((c) => [c.name, c.allowed]),
+                });
+            },
+          ],
+          ...S.views.map((v) => [
+            v.name,
+            () => {
+              S.q = v.q;
+              S.cols.forEach(
+                (c) => (c.allowed = v.fields.find((x) => x[0] === c.name)?.[1]),
+              );
+              draw();
+            },
+          ]),
+        ]),
+      "Виды",
+    );
+    btn(
+      $("#file"),
+      "Видимые строки TSV",
+      "Download",
+      () => {
+        let data = [
+            C.map((c) => S.cols[c].name),
+            ...R.map((r) => C.map((c) => S.rows[r][c].v)),
+          ],
+          url = URL.createObjectURL(new Blob(["\ufeff", encode(data)]));
+        let l = document.createElement("a");
+        l.href = url;
+        l.download = "Видимые строки.tsv";
+        l.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      },
+      "TSV",
+    );
+    const statusLabel = $("#status");
+    const save = btn(
+      $("#file"),
+      "Сохранить",
+      "",
+      async () => {
+        if (edit) finish(false);
+        save.disabled = true;
+        const snapshot = JSON.stringify(books);
+        statusLabel.textContent = "Сохранение…";
+        try {
+          await window.persistBooks(JSON.parse(snapshot));
+          saved = snapshot;
+          statusLabel.textContent = window.hasChanges()
+            ? "Есть изменения"
+            : "Сохранено";
+        } catch (error) {
+          statusLabel.textContent = error.message || "Ошибка сохранения";
+        } finally {
+          save.disabled = false;
+        }
+      },
+      "Сохранить",
+    );
+    save.id = "save";
+    let saved;
+    window.hasChanges = () =>
+      saved !== undefined &&
+      (!!edit ||
+        JSON.stringify(books) !== saved ||
+        (document.activeElement === entry && entry.value !== at(z)?.v));
+    window.openBooks = (data, persist) => {
+      if (data.length) books = data;
+      window.persistBooks = persist;
+      saved = JSON.stringify(books);
+      start();
+    };
+    document.addEventListener("click", () => {
+      if (!save.disabled && window.hasChanges())
+        statusLabel.textContent = "Есть изменения";
+    });
+    document.addEventListener("input", () => {
+      statusLabel.textContent = "Есть изменения";
+    });
+  </script>
+</html>

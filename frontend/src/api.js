@@ -48,6 +48,8 @@ export function buildApi(authRequest) {
     createSticker: (payload) => authRequest("/sync-stickers", { method: "POST", body: JSON.stringify(payload) }),
     patchSticker: (id, payload) => authRequest(`/sync-stickers/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
     deleteSticker: (id) => authRequest(`/sync-stickers/${id}`, { method: "DELETE" }),
+    readTables: () => authRequest("/tables"),
+    saveTables: (revision, books) => authRequest("/tables", {method:"PUT",body:JSON.stringify({revision,books})}),
     listBrspMeetings: () => authRequest("/brsp-meetings"),
     listBrspTopics: () => authRequest("/brsp-topics"),
     patchBrspTopic: (id, payload) => authRequest(`/brsp-topics/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
