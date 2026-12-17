@@ -157,6 +157,15 @@ test('below-threshold task release opens edit for move and resize starts', () =>
   assert.match(pointerUpSource, /current\.mode === "reorder"/);
 });
 
+test('resizing pins the new interval while saving, without the move delay', () => {
+  const release = roadmapPointerUpSource();
+  const resize = release.slice(release.indexOf('if (current.resizeDate)'), release.indexOf('const nextStartDate'));
+  assert.match(resize, /previewLeft: left, previewWidth: Math\.max\(0\.9, right - left\)/);
+  assert.match(resize, /updateSession\(pending\)[\s\S]*await latest\.onBarDrag[\s\S]*finally[\s\S]*clearSession/);
+  assert.doesNotMatch(resize, /setTimeout|previewTranslatePx/);
+  assert.match(roadmapListenerEffectSource(), /function handlePointerMove\(event\) \{\s*if .*commitPending\) return/);
+});
+
 test('horizontal task release settles unchanged dates before clearing preview', () => {
   const pointerUpSource = roadmapPointerUpSource();
   assert.match(pointerUpSource, /const isUnchangedHorizontalDate = nextStartDate === latest\.rm\.bars\[persistedIndex\]\.startDate && nextEndDate === latest\.rm\.bars\[persistedIndex\]\.endDate/);

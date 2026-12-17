@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ROADMAP_YEAR } from '../utils.js';
 import StatCard from '../components/common/StatCard.jsx';
 import Avatar from '../components/common/Avatar.jsx';
@@ -2071,7 +2072,7 @@ function GanttBar({
           outline: linkMode && isLinked ? "2px solid rgba(255,255,255,.72)" : "none",
         }}
       >
-        {!linkMode && !dragDisabled && isHov && width > 2.5 && (
+        {!linkMode && !dragDisabled && (isDragging || (isHov && width > 2.5)) && (
           <>
             <span
               onPointerDown={event => onBarPointerStart && onBarPointerStart(event, b, idx, "resize-start")}
@@ -2490,7 +2491,7 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
       if (!current) return;
       const deltaX = clientX - current.startClientX;
       const deltaY = clientY - current.startClientY;
-      if (current.forcedIntent && Math.hypot(deltaX, deltaY) < 6) return;
+      if (current.forcedIntent && !current.intent && Math.hypot(deltaX, deltaY) < 6) return;
       const resolvedIntent = current.kind === "lane"
         ? (resolveRoadmapDragIntent({ deltaX, deltaY, lockedIntent: current.intent }) ? "vertical" : null)
         : resolveRoadmapDragIntent({
@@ -2523,14 +2524,20 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
         updateSession({ ...current, intent: "horizontal", previewLeft: nextLeft, previewWidth: current.width, previewTranslatePx });
         return;
       }
-      if (current.mode === "resize-start") {
-        const rightEdge = current.left + current.width;
-        const nextLeft = Math.max(minDependencyStartPct, Math.min(rightEdge - 0.9, current.left + deltaPct));
-        updateSession({ ...current, intent: resolvedIntent, previewLeft: nextLeft, previewWidth: Math.max(0.9, rightEdge - nextLeft) });
-        return;
-      }
-      const nextWidth = Math.max(0.9, Math.min(100 - current.left, current.width + deltaPct));
-      updateSession({ ...current, intent: resolvedIntent, previewLeft: current.left, previewWidth: nextWidth });
+      const start = current.mode === "resize-start";
+      const rightEdge = percentFromTimelineDate(current.bar.endDate, latest.timeline, true);
+      const edge = start
+        ? Math.max(minDependencyStartPct, Math.min(rightEdge - 0.9, current.left + deltaPct))
+        : Math.min(100, Math.max(current.left + 0.9, rightEdge + deltaPct));
+      const date = timelineDateFromPercent(edge, latest.timeline, !start);
+      const resizeDate = start
+        ? (date > current.bar.endDate ? current.bar.endDate : date)
+        : (date < current.bar.startDate ? current.bar.startDate : date);
+      updateSession({
+        ...current, intent: resolvedIntent, resizeDate, clientX, clientY,
+        previewLeft: start ? edge : current.left,
+        previewWidth: Math.max(0.9, start ? rightEdge - edge : edge - current.left),
+      });
     }
 
     function runAutoScroll() {
@@ -2556,7 +2563,7 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
     }
 
     function handlePointerMove(event) {
-      if (event.pointerId !== dragSessionRef.current?.pointerId) return;
+      if (event.pointerId !== dragSessionRef.current?.pointerId || dragSessionRef.current.commitPending) return;
       lastPointer = { clientX: event.clientX, clientY: event.clientY };
       updatePointer(event.clientX, event.clientY);
       if (dragSessionRef.current?.intent === "vertical" && !autoScrollFrameRef.current) {
@@ -2565,7 +2572,7 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
     }
 
     async function handlePointerUp(event) {
-      if (event.pointerId !== dragSessionRef.current?.pointerId) return;
+      if (event.pointerId !== dragSessionRef.current?.pointerId || dragSessionRef.current.commitPending) return;
       updatePointer(event.clientX, event.clientY);
       const current = dragSessionRef.current;
       const latest = latestRoadmapDragValuesRef.current;
@@ -2588,6 +2595,26 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
       const persistedIndex = latest.rm.bars.findIndex(bar => String(bar.id) === current.sourceBarId);
       if (persistedIndex < 0) {
         clearSession();
+        return;
+      }
+      // Pin the resized interval, not the original bar translated as a whole.
+      if (current.resizeDate) {
+        const bar = latest.rm.bars[persistedIndex];
+        const field = current.mode === "resize-start" ? "startDate" : "endDate";
+        if (bar[field] === current.resizeDate) {
+          clearSession();
+          return;
+        }
+        const next = { ...bar, [field]: current.resizeDate };
+        const left = percentFromTimelineDate(next.startDate, latest.timeline);
+        const right = percentFromTimelineDate(next.endDate, latest.timeline, true);
+        const pending = { ...current, commitPending: true, previewLeft: left, previewWidth: Math.max(0.9, right - left) };
+        updateSession(pending);
+        try {
+          await latest.onBarDrag?.(persistedIndex, next);
+        } finally {
+          if (dragSessionRef.current === pending) clearSession();
+        }
         return;
       }
       const nextStartDate = timelineDateFromPercent(current.previewLeft, latest.timeline);
@@ -2618,7 +2645,7 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
     }
 
     function handlePointerCancel(event) {
-      if (event.pointerId !== dragSessionRef.current?.pointerId) return;
+      if (event.pointerId !== dragSessionRef.current?.pointerId || dragSessionRef.current.commitPending) return;
       clearSession();
     }
 
@@ -2630,11 +2657,11 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
     }
 
     function handleWindowBlur() {
-      clearSession();
+      if (!dragSessionRef.current?.commitPending) clearSession();
     }
 
     function handleKeyDown(event) {
-      if (event.key === "Escape") clearSession();
+      if (event.key === "Escape" && !dragSessionRef.current?.commitPending) clearSession();
     }
 
     window.addEventListener("pointermove", handlePointerMove);
@@ -2742,6 +2769,16 @@ function TimelineView({ rm, members, onBarClick, onBarDrag, onMilestoneClick, on
 
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
+      {barDrag?.resizeDate && !barDrag.commitPending && createPortal(
+        <div role="tooltip" style={{
+          position: "fixed", zIndex: 10000, pointerEvents: "none",
+          left: Math.max(58, Math.min(window.innerWidth - 58, barDrag.clientX)),
+          top: Math.max(4, barDrag.clientY - 47), transform: "translateX(-50%)",
+          padding: "6px 10px", background: "#1d293f", color: "white", borderRadius: 6,
+          fontFamily: FONT_STACK, fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums",
+        }}>{barDrag.resizeDate.split("-").reverse().join(".")}</div>,
+        document.body,
+      )}
       <div ref={scrollContainerRef} style={{ overflow: "auto", maxHeight: "min(70vh, 960px)" }}>
         {/* Шапка */}
         <div style={{ display: "flex", borderBottom: "1px solid rgba(15,23,42,.06)", position: "sticky", top: stickyTop, background: "#fff", zIndex: 8 }}>
