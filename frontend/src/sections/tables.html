@@ -420,6 +420,133 @@
       border: 0;
       gap: 0;
     }
+    .split {
+      display: flex;
+      align-items: center;
+      border-radius: 6px;
+      margin: 0 2px;
+    }
+    .split:hover,
+    .split:focus-within {
+      background: #edf3fc;
+    }
+    .split button {
+      padding: 0 4px;
+    }
+    .split button:first-child {
+      width: 29px;
+      font: bold 17px Arial;
+      position: relative;
+      padding-bottom: 5px;
+    }
+    .split button:first-child:after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      width: 19px;
+      height: 4px;
+      background: var(--ink);
+      border-radius: 1px;
+      box-shadow: 0 0 0 1px #0001;
+    }
+    .split button + button {
+      width: 19px;
+    }
+    .split button:hover {
+      background: #dce9ff;
+    }
+    .palette {
+      position: fixed;
+      z-index: 25;
+      width: min(278px, 96vw);
+      padding: 14px;
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #dbe3ee;
+      box-shadow: 0 10px 32px #1c365824;
+      max-height: 90vh;
+      overflow: auto;
+      color: #20324e;
+      font-size: 13px;
+    }
+    .palette strong {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 4px 2px 14px;
+    }
+    .swatches button {
+      height: auto;
+      aspect-ratio: 1;
+      border: 1px solid #14233914;
+      border-radius: 6px;
+      padding: 0;
+    }
+    .swatches button:hover,
+    .swatches button[aria-checked="true"] {
+      outline: 2px solid #2268ed;
+      outline-offset: 2px;
+    }
+    .palette > button,
+    .palette label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      width: 100%;
+      height: 36px;
+      padding: 0 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .palette label {
+      border-top: 1px solid #e4e9f1;
+      position: relative;
+      padding-top: 5px;
+    }
+    .palette label:hover {
+      background: #f5f8fe;
+    }
+    .palette label:before {
+      content: "";
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #fa5371,
+        #ffd759,
+        #4bcc92,
+        #409aff,
+        #945ded,
+        #fa5371
+      );
+    }
+    .palette input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+    .palette > button:before {
+      content: "";
+      width: 15px;
+      height: 15px;
+      border: 1px solid #b7c3d4;
+      border-radius: 4px;
+      background: linear-gradient(
+        135deg,
+        white 45%,
+        #e55858 46% 54%,
+        white 55%
+      );
+    }
   </style>
   <main>
     <header>
@@ -906,7 +1033,8 @@
             fontStyle: f.italic ? "italic" : "",
             textDecoration: f.underline ? "underline" : "",
             textAlign: f.center ? "center" : f.right ? "right" : "left",
-            background: f.highlight ? "#ffeb9977" : "",
+            backgroundColor:
+              f.highlight === true ? "#ffeb9977" : f.highlight || "",
             whiteSpace: f.nowrap ? "nowrap" : "pre-wrap",
             color: f.color || "",
           });
@@ -1360,16 +1488,7 @@
       redo = btn(g, "Повторить", "Redo2", () => travel("future", "past")),
       styles = {};
     g = group();
-    for (let [f, title, ic] of [
-      ["bold", "Жирный", "Bold"],
-      ["italic", "Курсив", "Italic"],
-      ["underline", "Подчеркнуть", "Underline"],
-      ["highlight", "Подсветка", "Highlighter"],
-      ["center", "По центру", "AlignCenter"],
-      ["right", "По правому краю", "AlignRight"],
-      ["nowrap", "Без переноса", "WrapText"],
-      ["percent", "Проценты", "Percent"],
-    ])
+    function toggleStyle(f, title, ic) {
       styles[f] = btn(g, title, ic, () => {
         let v = styles[f].getAttribute("aria-pressed") !== "true";
         batch((x) => {
@@ -1377,6 +1496,114 @@
           x.f[f] = v;
         });
       });
+    }
+    for (let [f, title, ic] of [
+      ["bold", "Жирный", "Bold"],
+      ["italic", "Курсив", "Italic"],
+      ["underline", "Подчеркнуть", "Underline"],
+    ])
+      toggleStyle(f, title, ic);
+    const palette = el(document.body, "div");
+    palette.className = "palette";
+    palette.hidden = true;
+    const hues = [
+      "ffffff ffe4e4 fff0cd d6f4de dcecff eee4ff",
+      "e4e9ef ffaea9 ffdf62 83dcad 91c6ff c8a6ff",
+      "8190a3 e94351 f79b20 16a06a 2976e7 9451dd",
+      "19273a a7203d a85207 086544 17469d 592797",
+    ]
+      .join(" ")
+      .split(" ")
+      .map((x) => "#" + x);
+    let source;
+    function dismiss() {
+      palette.hidden = true;
+      source?.setAttribute("aria-expanded", "false");
+      source = null;
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (!palette.contains(e.target) && !source?.contains(e.target)) dismiss();
+    });
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (!palette.hidden && e.key === "Escape") {
+          source.focus();
+          dismiss();
+          e.stopPropagation();
+        }
+      },
+      true,
+    );
+    window.addEventListener("resize", dismiss);
+    tools.addEventListener("scroll", dismiss);
+    function colorTool(field, title, ic, last) {
+      const split = el(g, "div");
+      split.className = "split";
+      const main = btn(split, title, ic, () => apply(last), ic ? "" : "A");
+      const arrow = btn(split, "Выбрать: " + title, "ChevronDown", open);
+      arrow.setAttribute("aria-expanded", "false");
+      split.style.setProperty("--ink", last);
+      function apply(color) {
+        dismiss();
+        if (color) {
+          last = color;
+          split.style.setProperty("--ink", color);
+        }
+        batch((x) => {
+          if (color) x.f[field] = color;
+          else delete x.f[field];
+        });
+      }
+      function open() {
+        if (source === arrow) return dismiss();
+        dismiss();
+        source = arrow;
+        arrow.setAttribute("aria-expanded", "true");
+        palette.replaceChildren();
+        palette.hidden = false;
+        el(palette, "strong", title);
+        const group = el(palette, "div");
+        group.className = "swatches";
+        group.setAttribute("role", "radiogroup");
+        group.setAttribute("aria-label", title);
+        for (const color of hues) {
+          const tile = btn(group, color, null, () => apply(color));
+          tile.style.background = color;
+          tile.setAttribute("role", "radio");
+          tile.setAttribute("aria-checked", String(last === color));
+          if (last === color) {
+            tile.textContent = "✓";
+            tile.style.color = hues.indexOf(color) < 12 ? "#172842" : "white";
+          }
+        }
+        const label = el(palette, "label", "Другой цвет…"),
+          picker = el(label, "input");
+        picker.type = "color";
+        picker.value = last;
+        picker.onchange = () => apply(picker.value);
+        const reset = field === "color" ? "Автоматический цвет" : "Без заливки";
+        btn(palette, reset, null, () => apply(null), reset);
+        const r = split.getBoundingClientRect();
+        palette.style.left =
+          Math.max(4, Math.min(innerWidth - palette.offsetWidth - 5, r.left)) +
+          "px";
+        palette.style.top =
+          Math.max(
+            4,
+            Math.min(innerHeight - palette.offsetHeight - 5, r.bottom + 6),
+          ) + "px";
+      }
+    }
+    colorTool("highlight", "Цвет заливки", "Highlighter", "#ffdf62");
+    colorTool("color", "Цвет текста", null, "#e94351");
+    for (let [f, title, ic] of [
+      ["center", "По центру", "AlignCenter"],
+      ["right", "По правому краю", "AlignRight"],
+      ["nowrap", "Без переноса", "WrapText"],
+      ["percent", "Проценты", "Percent"],
+    ])
+      toggleStyle(f, title, ic);
     for (let d of [-1, 1])
       btn(
         g,
